@@ -1,9 +1,15 @@
 #!name=YouTube 去广告
-#!desc=Shadowrocket 模块: 拦截 YouTube 广告域名与广告接口 (需开启 MITM 并信任证书, 效果随 YouTube 接口变化)
-#!author=xiluobo
+#!desc=Shadowrocket 模块: Maasea youtube.request/response 脚本 + 广告域名/接口拦截 + UDP(QUIC) 拒绝, 强制走 TCP 以便 MITM (需开启 MITM 并信任证书, 效果随 YouTube 接口变化)
+#!author=xiluobo (scripts by Maasea)
 #!homepage=https://github.com/xiluobo/v2ray-rules
+#!url=https://raw.githubusercontent.com/xiluobo/v2ray-rules/main/youtube-adblock.sgmodule
 
 [Rule]
+# UDP/QUIC 拒绝: 迫使 YouTube 回落 TCP, 否则脚本与 MITM 无法处理
+AND,((PROTOCOL,UDP),(DOMAIN-SUFFIX,googlevideo.com)),REJECT
+AND,((PROTOCOL,UDP),(DOMAIN-SUFFIX,youtubei.googleapis.com)),REJECT
+AND,((PROTOCOL,UDP),(DOMAIN-SUFFIX,youtube.com)),REJECT
+# 广告域名
 DOMAIN-SUFFIX,doubleclick.net,REJECT
 DOMAIN-SUFFIX,googlesyndication.com,REJECT
 DOMAIN-SUFFIX,googleadservices.com,REJECT
@@ -11,6 +17,18 @@ DOMAIN-SUFFIX,adservice.google.com,REJECT
 DOMAIN,googleads.g.doubleclick.net,REJECT
 DOMAIN,static.doubleclick.net,REJECT
 DOMAIN,s.youtube.com,REJECT
+
+[Script]
+# Maasea: https://github.com/Maasea/sgmodule
+# 请求脚本: 处理 youtubei 接口请求体
+# (browse/next/player/reel/guide/get_setting/get_watch/config)
+youtube.request = type=http-request, pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|config)(\?(.*))?$, requires-body=1, binary-body-mode=1, script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.request.js
+# 响应脚本: 去除广告/推广并按参数增强 (默认关闭字幕翻译/歌词/画质锁定等)
+youtube.response = type=http-response, pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/(browse|next|player|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|config)(\?(.*))?$, requires-body=1, binary-body-mode=1, max-size=0, script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.response.js, argument={"lyricLang":"off","captionLang":"off","blockUpload":false,"blockImmersive":false,"debug":false,"disableLikeButton":false,"disableMiniplayer":false,"quality":"auto"}
+# initplayback 请求脚本 (含 &ack 的广告相关请求)
+youtube.request.init = type=http-request, pattern=^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&ack.*, requires-body=1, binary-body-mode=1, script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.request.js
+# log_event 请求脚本
+youtube.request.log_event = type=http-request, pattern=^https:\/\/youtubei\.googleapis\.com\/youtubei\/v1\/log_event, script-path=https://raw.githubusercontent.com/Maasea/sgmodule/master/Script/Youtube/youtube.request.js
 
 [URL Rewrite]
 # 广告统计与广告投放接口
@@ -20,6 +38,8 @@ DOMAIN,s.youtube.com,REJECT
 ^https?:\/\/[^\/]*\.youtube\.com\/get_midroll_info - reject
 ^https?:\/\/[^\/]*\.youtube\.com\/api\/stats\/qoe\?adformat= - reject
 ^https?:\/\/[^\/]*\.youtube\.com\/api\/stats\/playback\?[^ ]*adformat= - reject
+# initplayback 中带 &oad 的广告请求
+^https?:\/\/[\w-]+\.googlevideo\.com\/initplayback.+&oad - reject
 
 [MITM]
 hostname = %APPEND% *.youtube.com, *.googlevideo.com, youtubei.googleapis.com
