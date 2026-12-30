@@ -1,0 +1,25 @@
+#!name=YouTube 去广告
+#!desc=Shadowrocket 模块: 拦截 YouTube 广告域名与广告接口 (需开启 MITM 并信任证书, 效果随 YouTube 接口变化)
+#!author=xiluobo
+#!homepage=https://github.com/xiluobo/v2ray-rules
+
+[Rule]
+DOMAIN-SUFFIX,doubleclick.net,REJECT
+DOMAIN-SUFFIX,googlesyndication.com,REJECT
+DOMAIN-SUFFIX,googleadservices.com,REJECT
+DOMAIN-SUFFIX,adservice.google.com,REJECT
+DOMAIN,googleads.g.doubleclick.net,REJECT
+DOMAIN,static.doubleclick.net,REJECT
+DOMAIN,s.youtube.com,REJECT
+
+[URL Rewrite]
+# 广告统计与广告投放接口
+^https?:\/\/[^\/]*\.youtube\.com\/api\/stats\/ads - reject
+^https?:\/\/[^\/]*\.youtube\.com\/pagead\/ - reject
+^https?:\/\/[^\/]*\.youtube\.com\/ptracking - reject
+^https?:\/\/[^\/]*\.youtube\.com\/get_midroll_info - reject
+^https?:\/\/[^\/]*\.youtube\.com\/api\/stats\/qoe\?adformat= - reject
+^https?:\/\/[^\/]*\.youtube\.com\/api\/stats\/playback\?[^ ]*adformat= - reject
+
+[MITM]
+hostname = %APPEND% *.youtube.com, *.googlevideo.com, youtubei.googleapis.com
